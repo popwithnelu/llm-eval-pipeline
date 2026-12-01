@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.metrics import compare_runs, drift_score, failed_cases, summarize
+from app.metrics import compare_runs, drift_score, failed_cases, score_bands, summarize
 from app.runner import load_golden, run_evaluation
 import os
 
@@ -36,6 +36,18 @@ def test_summarize_distribution_and_failed_cases():
     assert failed_cases({"a": 0.9, "b": 0.2, "c": 0.5}) == ["b", "c"]
     report = run_evaluation(load_golden(GOLDEN))
     assert "failed_cases" in report
+
+
+def test_percentiles_and_score_bands():
+    s = summarize([0.0, 0.5, 1.0])
+    assert s["p25"] == 0.25 and s["p90"] == 0.9
+    assert summarize([0.7])["p25"] == 0.7 and summarize([0.7])["p90"] == 0.7
+    assert summarize([])["p25"] == 0.0 and summarize([])["p90"] == 0.0
+    assert score_bands([0.9, 0.7, 0.5, 0.2, 0.85]) == {
+        "excellent": 2, "good": 1, "weak": 1, "poor": 1}
+    assert score_bands([]) == {"excellent": 0, "good": 0, "weak": 0, "poor": 0}
+    report = run_evaluation(load_golden(GOLDEN))
+    assert sum(report["score_bands"].values()) == report["count"]
 
 
 def test_api_evaluate():
