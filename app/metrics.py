@@ -3,19 +3,51 @@ import math
 import statistics
 
 
+def _percentile(sorted_scores: list[float], pct: float) -> float:
+    """Linear-interpolation percentile of an already-sorted list."""
+    if not sorted_scores:
+        return 0.0
+    if len(sorted_scores) == 1:
+        return sorted_scores[0]
+    rank = pct / 100 * (len(sorted_scores) - 1)
+    low = int(rank)
+    high = min(low + 1, len(sorted_scores) - 1)
+    frac = rank - low
+    return round(sorted_scores[low] + frac * (sorted_scores[high] - sorted_scores[low]), 4)
+
+
 def summarize(scores: list[float], threshold: float = 0.6) -> dict:
     if not scores:
         return {"count": 0, "mean": 0.0, "median": 0.0, "stddev": 0.0,
+                "p25": 0.0, "p90": 0.0,
                 "pass_rate": 0.0, "min": 0.0, "max": 0.0}
+    ordered = sorted(scores)
     return {
         "count": len(scores),
         "mean": round(sum(scores) / len(scores), 4),
         "median": round(statistics.median(scores), 4),
         "stddev": round(statistics.pstdev(scores), 4) if len(scores) > 1 else 0.0,
+        "p25": _percentile(ordered, 25),
+        "p90": _percentile(ordered, 90),
         "pass_rate": round(sum(1 for s in scores if s >= threshold) / len(scores), 4),
         "min": min(scores),
         "max": max(scores),
     }
+
+
+def score_bands(scores: list[float]) -> dict:
+    """Counts by quality band — a quick read on where scores cluster."""
+    bands = {"excellent": 0, "good": 0, "weak": 0, "poor": 0}
+    for s in scores:
+        if s >= 0.8:
+            bands["excellent"] += 1
+        elif s >= 0.6:
+            bands["good"] += 1
+        elif s >= 0.4:
+            bands["weak"] += 1
+        else:
+            bands["poor"] += 1
+    return bands
 
 
 def failed_cases(per_case: dict[str, float], threshold: float = 0.6) -> list[str]:
