@@ -10,12 +10,18 @@ over score distributions.
 ```
 golden_dataset.jsonl -> runner -> LLMJudge (live model or offline heuristic)
                      -> summarize (mean / median / stddev / p25 / p90 / pass rate + score_bands + failed_cases, weakest first)
+                     -> summarize_by_category (same summary sliced by each case's optional `category`, default `general`)
                      -> compare_runs (regression report vs a baseline run)
-                     -> drift_score (PSI: <0.1 stable, 0.1–0.2 moderate, >0.2 major drift)
+                     -> drift_score (PSI: <0.1 stable, 0.1-0.2 moderate, >0.2 major drift)
 ```
 
 Results are designed to be stored per run in PostgreSQL (optionally with
 pgvector for embedding-based analysis); the service itself is stateless.
+
+Add a `"category"` field to a case (for example `"retrieval"` or
+`"judging"`) and the report's `by_category` section summarises each
+category separately, so a weak topic hidden by a healthy overall mean
+becomes visible. Cases without a category are grouped under `general`.
 
 ## Tech stack
 Python, FastAPI, Pydantic; optional OpenAI API for live judging; optional PostgreSQL/pgvector storage.
@@ -32,7 +38,7 @@ curl -X POST localhost:8000/evaluate -H 'Content-Type: application/json' \
 ## Tests
 
 ```bash
-python -m pytest   # offline: heuristic judge, sample golden dataset included
+python -m pytest  # offline: heuristic judge, sample golden dataset included
 ```
 
 ## Project structure
