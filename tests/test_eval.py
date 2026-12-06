@@ -1,7 +1,8 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.metrics import compare_runs, drift_score, failed_cases, score_bands, summarize
+from app.metrics import (compare_runs, drift_score, failed_cases, score_bands,
+                         summarize, summarize_by_category)
 from app.runner import load_golden, run_evaluation
 import os
 
@@ -48,6 +49,23 @@ def test_percentiles_and_score_bands():
     assert score_bands([]) == {"excellent": 0, "good": 0, "weak": 0, "poor": 0}
     report = run_evaluation(load_golden(GOLDEN))
     assert sum(report["score_bands"].values()) == report["count"]
+
+
+def test_summarize_by_category_slices_scores():
+    per_case = {"a": 0.9, "b": 0.3, "c": 0.7, "d": 0.5}
+    cats = {"a": "retrieval", "b": "retrieval", "c": "judging"}
+    out = summarize_by_category(per_case, cats)
+    # sorted keys, uncategorised case falls back to 'general'
+    assert list(out) == ["general", "judging", "retrieval"]
+    assert out["retrieval"]["count"] == 2
+    assert out["retrieval"]["mean"] == 0.6
+    assert out["retrieval"]["pass_rate"] == 0.5
+    assert out["judging"]["mean"] == 0.7 and out["general"]["mean"] == 0.5
+    assert summarize_by_category({}, {}) == {}
+    # runner surfaces the breakdown; golden cases are all 'general'
+    report = run_evaluation(load_golden(GOLDEN))
+    assert report["by_category"]["general"]["count"] == report["count"]
+    assert report["by_category"]["general"]["mean"] == report["mean"]
 
 
 def test_api_evaluate():
