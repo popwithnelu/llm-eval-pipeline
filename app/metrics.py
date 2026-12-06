@@ -50,6 +50,19 @@ def score_bands(scores: list[float]) -> dict:
     return bands
 
 
+def summarize_by_category(per_case: dict[str, float],
+                          categories: dict[str, str],
+                          threshold: float = 0.6) -> dict:
+    """Per-category summaries — slice a run by topic/tag so a weak area
+    hidden by a healthy overall mean becomes visible. Cases without a
+    category fall back to 'general'."""
+    grouped: dict[str, list[float]] = {}
+    for cid, score in per_case.items():
+        grouped.setdefault(categories.get(cid, "general"), []).append(score)
+    return {name: summarize(scores, threshold=threshold)
+            for name, scores in sorted(grouped.items())}
+
+
 def failed_cases(per_case: dict[str, float], threshold: float = 0.6) -> list[str]:
     """Case ids scoring below `threshold`, weakest first — the triage list
     you read first when a run regresses."""
